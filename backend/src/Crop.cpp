@@ -3,7 +3,7 @@
 #include <cstdint>        // std::int16_t
 #include <stdexcept>      // invalid_argument, out_of_range, runtime_error
 #include <string>         // std::to_string
-#include <
+
 // Τιμή που βάζει το SRTM όταν δεν υπάρχει μέτρηση (void).
 constexpr std::int16_t kVoid = -32768;
 
