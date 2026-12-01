@@ -6,6 +6,7 @@
 #include "DemLoader.hpp"
 #include <cstdlib>
 #include <string>
+#include <cmath>
 
 using json = nlohmann::json;
 
@@ -14,11 +15,38 @@ static DemTile loadTileOrExit(const std::string& path) {
     try{
         return loadHgt(path, 37.0, 23.0);
     }catch (const std::exception& e){
-        std::cerr<<"cannot load Demtile: "<<e.what()<<'\n';
+        std::cerr<<"cannot load Dem Tile: "<<e.what()<<'\n';
         std::exit(1);
     }
 }
 
+static double toDouble(const std::string& name, const std::string& text){
+    std::size_t pos = 0;
+    double v= 0.0;
+    try{
+        v = std::stod(text,&pos);
+    }catch (const std::exception& e){
+        throw std::invalid_argument(name + " is not a number: '" + text + "'");
+    }
+
+    if(pos != text.size()){
+        throw std::invalid_argument(name + " is not a number: '" + text + "'"); 
+    }
+    if (!std::isfinite(v)) {
+        // "nan", "inf"
+        throw std::invalid_argument(name + " must be a finite number, got '" + text + "'");
+    }
+    return v;
+}
+
+static double requiredDouble(const httplib::Request& req, const std::string& name){
+    if(!req.has_param(name)){
+        throw std::invalid_argument("missing parameter: "+name);
+    }
+    return toDouble(name,req.get_param_value(name));
+}
+
+static int optionalLimit(const httplib::Request& req)
 int main() {
     DemTile tile = loadTileOrExit("data/dem/N37E023.hgt");
     std::cout<<"Loaded tile N37E023 ("<<tile.size()<<"x"<<tile.size()<<")"<<std::endl;
