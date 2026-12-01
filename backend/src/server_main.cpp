@@ -3,10 +3,26 @@
 #include <exception>   // std::exception_ptr, std::rethrow_exception
 #include <iostream>
 #include <stdexcept>   // std::runtime_error
+#include "DemLoader.hpp"
+#include <cstdlib>
+#include <string>
 
 using json = nlohmann::json;
 
+
+static DemTile loadTileOrExit(const std::string& path) {
+    try{
+        return loadHgt(path, 37.0, 23.0);
+    }catch (const std::exception& e){
+        std::cerr<<"cannot load Demtile: "<<e.what()<<'\n';
+        std::exit(1);
+    }
+}
+
 int main() {
+    DemTile tile = loadTileOrExit("data/dem/N37E023.hgt");
+    std::cout<<"Loaded tile N37E023 ("<<tile.size()<<"x"<<tile.size()<<")"<<std::endl;
+    const DemTile& dem = tile;
     httplib::Server srv;
 
     // --- Routes ---
