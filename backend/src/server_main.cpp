@@ -70,6 +70,32 @@ int main() {
         body["status"] = "ok";
         res.set_content(body.dump(), "application/json");
     });
+    srv.Get("/api/slopes",[&dem](const httplib::Request& req, httplib::Response& res){
+        try{
+            double minLat=requiredDouble(req,"minLat");
+            double maxLat=requiredDouble(req,"maxLat");
+            double minLon=requiredDouble(req,"minLon");
+            double maxLon=requiredDouble(req,"maxLon");
+            int limit = optionalLimit(req);
+            json test;
+            test["window"]["minLat"] = minLat;
+            test["window"]["maxLat"] = maxLat;
+            test["window"]["minLon"] = minLon;
+            test["window"]["maxLon"] = maxLon;
+            test["limit"] = limit;
+            res.set_content(test.dump(), "application/json");
+        }catch(const std::out_of_range& e){
+            res.status = 404;
+            json err;
+            err["error"] = e.what();
+            res.set_content(err.dump(),"application/json");
+        }catch(const std::invalid_argument& e){
+            res.status = 400;
+            json err;
+            err["error"] = e.what();
+            res.set_content(err.dump(),"application/json");
+        }
+    });
 
   
     // --- Δίχτυ 1: κάθε λάθος χωρίς body (π.χ. 404) -> JSON ---
