@@ -46,7 +46,18 @@ static double requiredDouble(const httplib::Request& req, const std::string& nam
     return toDouble(name,req.get_param_value(name));
 }
 
-static int optionalLimit(const httplib::Request& req)
+static int optionalLimit(const httplib::Request& req){
+    if(!req.has_param("limit")){
+        return 20;
+    }
+    std::string text = req.get_param_value("limit");
+    double v = toDouble("limit",text);
+    if(v!=std::floor(v) || v < 1){
+        throw std::invalid_argument("limit must be a whole number >= 1, got '" + text + "'");
+    }
+    if(v > 100) return 100;
+    return static_cast<int>(v);
+}
 int main() {
     DemTile tile = loadTileOrExit("data/dem/N37E023.hgt");
     std::cout<<"Loaded tile N37E023 ("<<tile.size()<<"x"<<tile.size()<<")"<<std::endl;
