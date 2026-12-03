@@ -7,6 +7,11 @@
 #include <cstdlib>
 #include <string>
 #include <cmath>
+#include "Crop.hpp"
+#include "Gradient.hpp"
+#include "GeoUtils.hpp"
+#include "Export.hpp"
+#include "Difficulty.hpp"
 
 using json = nlohmann::json;
 
@@ -77,13 +82,27 @@ int main() {
             double minLon=requiredDouble(req,"minLon");
             double maxLon=requiredDouble(req,"maxLon");
             int limit = optionalLimit(req);
-            json test;
-            test["window"]["minLat"] = minLat;
-            test["window"]["maxLat"] = maxLat;
-            test["window"]["minLon"] = minLon;
-            test["window"]["maxLon"] = maxLon;
-            test["limit"] = limit;
-            res.set_content(test.dump(), "application/json");
+            Grid heights = cropToGrid(dem, minLat, maxLat, minLon, maxLon);
+            Grid slopes = slopeGrid(heights);
+            TileIndex nw = latLonToIndex(dem, maxLat, minLon);
+            std::vector<SlopePoint> points = topSteepest(heights, slopes, dem, nw, limit, 100.0);
+            json body;
+            body["count"] = points.size();
+            body["points"] = json::array();
+            body["window"]["minLat"] = minLat;
+            body["window"]["maxLat"] = maxLat;
+            body["window"]["minLon"] = minLon;
+            body["window"]["maxLon"] = maxLon;
+            for(const SlopePoint& p: points){
+                json one;
+                one["lat"] = p.lat;
+                one["lon"] = p.lon;
+                one["elevation"] = p.elevation;
+                one["slope"] = p.slope;
+                one["difficulty"]  = toString(classify(p.slope));
+                body["points"].push_back(one);
+            }
+            res.set_content(body.dump(), "application/json");
         }catch(const std::out_of_range& e){
             res.status = 404;
             json err;
