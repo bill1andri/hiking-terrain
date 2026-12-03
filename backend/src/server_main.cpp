@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <string>
 #include <cmath>
+#include <cstdint>
 #include "Crop.hpp"
 #include "Gradient.hpp"
 #include "GeoUtils.hpp"
@@ -63,6 +64,13 @@ static int optionalLimit(const httplib::Request& req){
     if(v > 100) return 100;
     return static_cast<int>(v);
 }
+
+static void sendError( httplib::Response& res,int status,const std::string& message){
+    json err;
+    res.status = status;
+    err["error"] = message;
+    res.set_content(err.dump(),"application/json");
+}
 int main() {
     DemTile tile = loadTileOrExit("data/dem/N37E023.hgt");
     std::cout<<"Loaded tile N37E023 ("<<tile.size()<<"x"<<tile.size()<<")"<<std::endl;
@@ -104,18 +112,34 @@ int main() {
             }
             res.set_content(body.dump(), "application/json");
         }catch(const std::out_of_range& e){
-            res.status = 404;
-            json err;
-            err["error"] = e.what();
-            res.set_content(err.dump(),"application/json");
+            sendError(res,404,e.what());
         }catch(const std::invalid_argument& e){
-            res.status = 400;
-            json err;
-            err["error"] = e.what();
-            res.set_content(err.dump(),"application/json");
+             sendError(res,400,e.what());
         }
     });
 
+
+    srv.Get("/api/elevation",[&dem](const httplib::Request& req, httplib::Response& res){
+        try{
+            double lat = requiredDouble(req,"lat");
+            double lon = requiredDouble(req,"lon");
+            TileIndex idx = latLonToIndex(dem, lat, lon);
+            std::int16_t h = dem.at(idx.r, idx.c);
+            if(h == -32768){
+                sendError(res, 404, "no elevation data at this point");
+                return;
+            }
+            json body;
+            body["lat"] = lat;
+            body["lon"] = lon;
+            body["elevation"] = h;
+            res.set_content(body.dump(), "application/json");
+        }catch(const std::out_of_range& e){
+            sendError(res, 404, e.what());
+        }catch(const std::invalid_argument& e){
+            sendError(res, 400, e.what());
+        }
+    });
   
     // --- Δίχτυ 1: κάθε λάθος χωρίς body (π.χ. 404) -> JSON ---
     srv.set_error_handler([](const httplib::Request& req, httplib::Response& res) {
