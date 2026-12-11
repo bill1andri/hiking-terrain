@@ -64,6 +64,9 @@ Elevation data: SRTM 1 arc-second DEM (about 30 m between points), tile `N37E023
 (latitude 37–38° N, longitude 23–24° E). Every response, errors included, is JSON and
 carries the header `Access-Control-Allow-Origin: http://localhost:5500` for the frontend.
 
+Run it from the `backend/` folder (`./build/server`): it loads `data/dem/N37E023.hgt`
+with a relative path and does not start if the file is missing.
+
 ### GET /api/health
 Response (`200 OK`):
 
@@ -81,6 +84,7 @@ Query parameters:
 | --- | --- | --- |
 | `minLat`, `maxLat` | yes | south and north edge, degrees, `minLat < maxLat` |
 | `minLon`, `maxLon` | yes | west and east edge, degrees, `minLon < maxLon` |
+|  |  | each side of the window (`maxLat - minLat`, `maxLon - minLon`) can be at most `0.1` degrees (about 11 km) |
 | `limit` | no | maximum number of points, whole number `>= 1`; default `20`, values above `100` are capped at `100` |
 
 Example: `GET /api/slopes?minLat=37.92&maxLat=37.96&minLon=23.80&maxLon=23.84&limit=2`
@@ -107,6 +111,7 @@ Errors:
 | --- | --- | --- |
 | `400` | a parameter is missing, not a number, `nan`/`inf`, or out of range | `missing parameter: maxLon` |
 | `400` | `minLat >= maxLat`, `minLon >= maxLon`, or the window is smaller than 2×2 points | `cropToGrid: window too small: 1x145 points, need at least 2x2` |
+| `400` | a side of the window is larger than `0.1` degrees | `window too large: max 0.100000 degrees per side` |
 | `400` | `limit` is not a whole number `>= 1` | `limit must be a whole number >= 1, got '2.5'` |
 | `404` | the window is (partly) outside the loaded tile | `latLonToIndex: point (38.200000, 23.700000) is outside tile` |
 | `500` | no elevation data (void) inside the window, or another server error | `internal server error` |

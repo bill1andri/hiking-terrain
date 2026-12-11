@@ -16,12 +16,20 @@
 
 using json = nlohmann::json;
 
+// Μέγιστο μέγεθος παραθύρου για το /api/slopes, σε μοίρες ανά πλευρά (~11 km).
+// Χωρίς όριο, ένα αίτημα για όλο το tile (3601x3601) θέλει ~460 MB και ~4 s,
+// και λίγα ταυτόχρονα τέτοια αιτήματα ρίχνουν τον server (Denial of Service).
+constexpr double kMaxWindowDeg = 0.1;
+
+// Τιμή που βάζει το SRTM όταν δεν υπάρχει μέτρηση (void).
+constexpr std::int16_t kVoid = -32768;
+
 
 static DemTile loadTileOrExit(const std::string& path) {
     try{
         return loadHgt(path, 37.0, 23.0);
     }catch (const std::exception& e){
-        std::cerr<<"cannot load Dem Tile: "<<e.what()<<'\n';
+        std::cerr<<"cannot load DEM tile: "<<e.what()<<'\n';
         std::exit(1);
     }
 }
@@ -31,7 +39,7 @@ static double toDouble(const std::string& name, const std::string& text){
     double v= 0.0;
     try{
         v = std::stod(text,&pos);
-    }catch (const std::exception& e){
+    }catch (const std::exception&){
         throw std::invalid_argument(name + " is not a number: '" + text + "'");
     }
 
@@ -90,6 +98,12 @@ int main() {
             double minLon=requiredDouble(req,"minLon");
             double maxLon=requiredDouble(req,"maxLon");
             int limit = optionalLimit(req);
+            // +1e-9: ώστε π.χ. 38.00 - 37.90 = 0.10000000000000142 (σφάλμα double) να περνάει
+            if (maxLat - minLat > kMaxWindowDeg + 1e-9 || maxLon - minLon > kMaxWindowDeg + 1e-9) {
+                throw std::invalid_argument("window too large: max " +
+                                            std::to_string(kMaxWindowDeg) +
+                                            " degrees per side");
+            }
             Grid heights = cropToGrid(dem, minLat, maxLat, minLon, maxLon);
             Grid slopes = slopeGrid(heights);
             TileIndex nw = latLonToIndex(dem, maxLat, minLon);
@@ -125,7 +139,7 @@ int main() {
             double lon = requiredDouble(req,"lon");
             TileIndex idx = latLonToIndex(dem, lat, lon);
             std::int16_t h = dem.at(idx.r, idx.c);
-            if(h == -32768){
+            if(h == kVoid){
                 sendError(res, 404, "no elevation data at this point");
                 return;
             }
