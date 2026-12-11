@@ -106,9 +106,9 @@ Errors:
 | Status | When | Example `error` |
 | --- | --- | --- |
 | `400` | a parameter is missing, not a number, `nan`/`inf`, or out of range | `missing parameter: maxLon` |
-| `400` | `minLat >= maxLat`, `minLon >= maxLon`, or the window is smaller than 2×2 points | `window too small: 1x145 points, need at least 2x2` |
+| `400` | `minLat >= maxLat`, `minLon >= maxLon`, or the window is smaller than 2×2 points | `cropToGrid: window too small: 1x145 points, need at least 2x2` |
 | `400` | `limit` is not a whole number `>= 1` | `limit must be a whole number >= 1, got '2.5'` |
-| `404` | the window is (partly) outside the loaded tile | `point (38.200000, 23.700000) is outside tile` |
+| `404` | the window is (partly) outside the loaded tile | `latLonToIndex: point (38.200000, 23.700000) is outside tile` |
 | `500` | no elevation data (void) inside the window, or another server error | `internal server error` |
 
 ### GET /api/elevation
@@ -129,5 +129,5 @@ Errors:
 | Status | When | Example `error` |
 | --- | --- | --- |
 | `400` | `lat` or `lon` is missing, not a number, or outside [-90, 90] / [-180, 180] | `missing parameter: lon` |
-| `404` | the point is outside the loaded tile | `point (38.170000, 23.700000) is outside tile` |
+| `404` | the point is outside the loaded tile | `latLonToIndex: point (38.170000, 23.700000) is outside tile` |
 | `404` | no elevation data at this point (void) | `no elevation data at this point` |
