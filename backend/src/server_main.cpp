@@ -105,8 +105,8 @@ int main() {
                 json one;
                 one["lat"] = p.lat;
                 one["lon"] = p.lon;
-                one["elevation"] = p.elevation;
-                one["slope"] = p.slope;
+                one["elevation_m"] = p.elevation;
+                one["slope_deg"] = p.slope;
                 one["difficulty"]  = toString(classify(p.slope));
                 body["points"].push_back(one);
             }
@@ -132,7 +132,7 @@ int main() {
             json body;
             body["lat"] = lat;
             body["lon"] = lon;
-            body["elevation"] = h;
+            body["elevation_m"] = h;
             res.set_content(body.dump(), "application/json");
         }catch(const std::out_of_range& e){
             sendError(res, 404, e.what());
