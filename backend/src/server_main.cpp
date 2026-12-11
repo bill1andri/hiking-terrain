@@ -167,6 +167,11 @@ int main() {
         res.set_content(err.dump(), "application/json");
     });
 
+
+    srv.set_pre_routing_handler([](const httplib::Request&, httplib::Response& res){
+        res.set_header("Access-Control-Allow-Origin","http://localhost:5500");
+        return httplib::Server::HandlerResponse::Unhandled;
+    });
     // --- Εκκίνηση ---
     std::cout << "Listening on http://127.0.0.1:8080" << std::endl;
     if (!srv.listen("127.0.0.1", 8080)) {
