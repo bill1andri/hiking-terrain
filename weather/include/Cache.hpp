@@ -5,6 +5,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <mutex>
 
 class ForecastCache {
     private:
@@ -15,6 +16,7 @@ class ForecastCache {
 
         std::chrono::seconds ttl_;
         std::unordered_map<std::string, Entry> store_;
+        std::mutex mutex_;
 
     public:
         //Default TTL: 30 minutes (1800 seconds)
