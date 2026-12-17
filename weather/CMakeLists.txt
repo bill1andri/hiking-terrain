@@ -7,10 +7,11 @@ find_package(OpenSSL REQUIRED)
 find_package(Threads REQUIRED)
 
 # Static core library containing atmospheric and safety rule logic (without main).
-add_library(weather_core STATIC src/Atmosphere.cpp src/SafetyRules.cpp src/OpenMeteoClient.cpp src/Cache.cpp src/RateLimiter.cpp)
+add_library(weather_core STATIC src/Atmosphere.cpp src/SafetyRules.cpp src/OpenMeteoClient.cpp src/Cache.cpp src/RateLimiter.cpp src/WeatherServer.cpp)
 target_include_directories(weather_core PUBLIC include)
 target_include_directories(weather_core SYSTEM PRIVATE third_party)
 target_link_libraries(weather_core PUBLIC OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
+target_compile_definitions(weather_core PUBLIC CPPHTTPLIB_OPENSSL_SUPPORT)
 target_compile_options(weather_core PRIVATE -Wall -Wextra -Wpedantic -Wshadow)
 
 # Main CLI executable linked against weather_core.
