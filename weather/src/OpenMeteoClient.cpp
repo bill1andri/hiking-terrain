@@ -1,4 +1,3 @@
-#define CPPHTTPLIB_OPENSSL_SUPPORT
 #include "OpenMeteoClient.hpp"
 #include "httplib.h"
 #include "json.hpp"
